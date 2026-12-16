@@ -2,6 +2,8 @@
 
 ## 1. High-Level System Architecture Diagram
 
+![High-Level System Architecture](diagrams/system-architecture.svg)
+
 ```mermaid
 flowchart TD
     subgraph AppShell["App Composition Root (src/app)"]
@@ -51,6 +53,8 @@ flowchart TD
 ```
 
 ## 2. Unidirectional Async Data Flow
+
+![Unidirectional Async Data Flow](diagrams/async-data-flow.svg)
 
 ```mermaid
 sequenceDiagram

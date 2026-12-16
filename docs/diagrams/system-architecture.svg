@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 620" width="980" height="620" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="980" height="620" fill="#ffffff" rx="8"/>
+
+  <!-- Title -->
+  <text x="490" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">System Architecture — Bike Availability Forecast (Feature-Based SPA)</text>
+  <text x="490" y="48" text-anchor="middle" font-size="11.5" fill="#64748b">Strict vertical feature isolation · Container/Presenter separation · Redux Toolkit Store &amp; Event-Driven Middleware</text>
+
+  <!-- Layer 1: App Composition Root -->
+  <rect x="30" y="66" width="920" height="106" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="86" font-size="11" font-weight="700" fill="#475569" letter-spacing="0.6">APP COMPOSITION ROOT (src/app/)</text>
+
+  <rect x="52" y="98" width="246" height="58" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="175" y="121" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">App.tsx</text>
+  <text x="175" y="139" text-anchor="middle" font-size="10.5" fill="#475569">Shell, Tab Router, API Fault Toggle</text>
+
+  <rect x="352" y="98" width="256" height="58" rx="6" fill="#0f172a" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="480" y="121" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Redux Toolkit Store (store.ts)</text>
+  <text x="480" y="139" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Typed Hooks (useAppDispatch / useAppSelector)</text>
+
+  <rect x="662" y="98" width="268" height="58" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="796" y="121" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">listenerMiddleware.ts</text>
+  <text x="796" y="139" text-anchor="middle" font-size="10.5" fill="#115e59">Cross-Feature Event Bus (fulfilled / isRejected)</text>
+
+  <!-- Store <-> Middleware -->
+  <line x1="608" y1="127" x2="660" y2="127" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-dashed)" marker-start="url(#arrow-dashed)"/>
+
+  <!-- Layer 2: Independent Feature Modules -->
+  <rect x="30" y="210" width="920" height="214" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3"/>
+
+  <!-- Feature 1: stations -->
+  <rect x="48" y="242" width="208" height="166" rx="7" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>
+  <rect x="48" y="242" width="208" height="28" rx="7" fill="#1e293b"/>
+  <rect x="48" y="260" width="208" height="10" fill="#1e293b"/>
+  <text x="152" y="261" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">features/stations</text>
+  <rect x="60" y="280" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="152" y="294" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">StationsContainer.tsx</text>
+  <text x="152" y="307" text-anchor="middle" font-size="9.5" fill="#64748b">Store, Thunks, useDebounce</text>
+  <rect x="60" y="322" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="152" y="336" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">StationsView.tsx (Pure)</text>
+  <text x="152" y="349" text-anchor="middle" font-size="9.5" fill="#64748b">Table, Inspector, SVG Curve</text>
+  <rect x="60" y="364" width="184" height="32" rx="4" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="152" y="378" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3730a3">stationsSlice.ts</text>
+  <text x="152" y="391" text-anchor="middle" font-size="9.5" fill="#4f46e5">createAsyncThunk + createSelector</text>
+
+  <!-- Feature 2: analytics -->
+  <rect x="274" y="242" width="208" height="166" rx="7" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>
+  <rect x="274" y="242" width="208" height="28" rx="7" fill="#1e293b"/>
+  <rect x="274" y="260" width="208" height="10" fill="#1e293b"/>
+  <text x="378" y="261" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">features/analytics</text>
+  <rect x="286" y="280" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="378" y="294" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">AnalyticsContainer.tsx</text>
+  <text x="378" y="307" text-anchor="middle" font-size="9.5" fill="#64748b">KPIs + Reactive Store Read</text>
+  <rect x="286" y="322" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="378" y="336" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">AnalyticsView.tsx (Pure)</text>
+  <text x="378" y="349" text-anchor="middle" font-size="9.5" fill="#64748b">MAE Chart + Quality Donut</text>
+  <rect x="286" y="364" width="184" height="32" rx="4" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="378" y="378" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3730a3">analyticsSlice.ts</text>
+  <text x="378" y="391" text-anchor="middle" font-size="9.5" fill="#4f46e5">fetchAnalyticsSummary Thunk</text>
+
+  <!-- Feature 3: notifications -->
+  <rect x="500" y="242" width="208" height="166" rx="7" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+  <rect x="500" y="242" width="208" height="28" rx="7" fill="#0f766e"/>
+  <rect x="500" y="260" width="208" height="10" fill="#0f766e"/>
+  <text x="604" y="261" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">features/notifications</text>
+  <rect x="512" y="280" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="604" y="294" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">NotificationsContainer.tsx</text>
+  <text x="604" y="307" text-anchor="middle" font-size="9.5" fill="#64748b">Alert Log &amp; Replay Controls</text>
+  <rect x="512" y="322" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="604" y="336" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">NotificationsView + ToastStack</text>
+  <text x="604" y="349" text-anchor="middle" font-size="9.5" fill="#64748b">Pure Alert List &amp; Toasts</text>
+  <rect x="512" y="364" width="184" height="32" rx="4" fill="#f0fdfa" stroke="#99f6e4"/>
+  <text x="604" y="378" text-anchor="middle" font-size="10.5" font-weight="600" fill="#115e59">notificationsSlice.ts</text>
+  <text x="604" y="391" text-anchor="middle" font-size="9.5" fill="#0f766e">pushAlert / markRead / clear</text>
+
+  <!-- Feature 4: auth -->
+  <rect x="726" y="242" width="208" height="166" rx="7" fill="#f8fafc" stroke="#334155" stroke-width="1.4"/>
+  <rect x="726" y="242" width="208" height="28" rx="7" fill="#1e293b"/>
+  <rect x="726" y="260" width="208" height="10" fill="#1e293b"/>
+  <text x="830" y="261" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">features/auth</text>
+  <rect x="738" y="280" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="830" y="294" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">AuthContainer.tsx</text>
+  <text x="830" y="307" text-anchor="middle" font-size="9.5" fill="#64748b">Session &amp; Threshold τ</text>
+  <rect x="738" y="322" width="184" height="32" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="830" y="336" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f172a">AuthView.tsx (Pure)</text>
+  <text x="830" y="349" text-anchor="middle" font-size="9.5" fill="#64748b">Personas &amp; Alert Threshold</text>
+  <rect x="738" y="364" width="184" height="32" rx="4" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="830" y="378" text-anchor="middle" font-size="10.5" font-weight="600" fill="#3730a3">authSlice.ts</text>
+  <text x="830" y="391" text-anchor="middle" font-size="9.5" fill="#4f46e5">loginUser / updateUserProfile</text>
+
+  <!-- Vertical connections: Composition Root <-> Features -->
+  <path d="M 152 156 L 152 240" stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 410 156 L 410 190 L 378 190 L 378 240" stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <path d="M 550 156 L 550 190 L 604 190 L 604 240" stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <path d="M 480 156 L 480 182 L 830 182 L 830 240" stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <path d="M 480 182 L 195 182 L 195 240" stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Dashed event bus arrow: listenerMiddleware -> notifications -->
+  <path d="M 796 156 L 796 196 L 635 196 L 635 240" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrow-dashed)"/>
+  <rect x="650" y="185" width="136" height="16" rx="3" fill="#f0fdfa"/>
+  <text x="718" y="196" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0f766e">dispatch(pushAlert)</text>
+
+  <!-- Layer 2 label placed on top of vertical connectors for clean readability -->
+  <rect x="42" y="201" width="490" height="17" rx="3" fill="#ffffff"/>
+  <text x="48" y="213" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.5">INDEPENDENT FEATURE MODULES (src/features/*) — ZERO SIBLING IMPORTS</text>
+
+  <!-- Layer 3: Data Access Layer & Shared Kernel -->
+  <rect x="30" y="468" width="465" height="122" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="488" font-size="11" font-weight="700" fill="#475569" letter-spacing="0.6">DATA ACCESS LAYER (src/services/)</text>
+  <rect x="48" y="500" width="429" height="74" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.4"/>
+  <text x="262" y="522" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">apiClient.ts — Isolated REST Adapter</text>
+  <text x="262" y="541" text-anchor="middle" font-size="10.5" fill="#475569">GET /api/stations · GET /api/stations/{id}/history · GET /api/analytics/evaluation</text>
+  <text x="262" y="559" text-anchor="middle" font-size="9.2" fill="#64748b">Dublin Bikes Replay · Latency &amp; HTTP 503 Fault Sim · Swap-Ready for Go API (:8080)</text>
+
+  <rect x="515" y="468" width="435" height="122" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="531" y="488" font-size="11" font-weight="700" fill="#475569" letter-spacing="0.6">SHARED KERNEL (src/shared/)</text>
+
+  <rect x="531" y="500" width="128" height="74" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="595" y="525" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Hooks</text>
+  <text x="595" y="544" text-anchor="middle" font-size="10" fill="#475569">useDebounce&lt;T&gt;</text>
+  <text x="595" y="560" text-anchor="middle" font-size="9.5" fill="#64748b">Search throttling</text>
+
+  <rect x="669" y="500" width="128" height="74" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="733" y="525" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">UI Primitives</text>
+  <text x="733" y="544" text-anchor="middle" font-size="10" fill="#475569">StateBanner.tsx</text>
+  <text x="733" y="560" text-anchor="middle" font-size="9.5" fill="#64748b">Loading / Retry UI</text>
+
+  <rect x="807" y="500" width="128" height="74" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="871" y="525" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Domain Types</text>
+  <text x="871" y="544" text-anchor="middle" font-size="10" fill="#475569">domain.ts</text>
+  <text x="871" y="560" text-anchor="middle" font-size="9.5" fill="#64748b">Strict TS contracts</text>
+
+  <!-- Connections: Features -> Data Layer & Shared Kernel -->
+  <path d="M 152 408 L 152 466" stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 355 408 L 355 466" stroke="#334155" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 800 408 L 800 442 L 440 442 L 440 466" stroke="#334155" stroke-width="1.4" fill="none" marker-end="url(#arrow)"/>
+
+  <path d="M 604 408 L 604 466" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 3" fill="none" marker-end="url(#arrow-muted)"/>
+  <path d="M 860 408 L 860 466" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 3" fill="none" marker-end="url(#arrow-muted)"/>
+  <path d="M 410 408 L 410 454 L 733 454 L 733 466" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 3" fill="none" marker-end="url(#arrow-muted)"/>
+
+  <!-- apiClient -> domain types -->
+  <path d="M 477 537 L 513 537" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3 3" fill="none" marker-end="url(#arrow-muted)"/>
+
+  <!-- Legend -->
+  <line x1="40" y1="606" x2="72" y2="606" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="80" y="610" font-size="10" fill="#475569">Direct dependency / Redux state flow</text>
+
+  <line x1="295" y1="606" x2="327" y2="606" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-dashed)"/>
+  <text x="335" y="610" font-size="10" fill="#0f766e">Decoupled middleware event dispatch</text>
+
+  <line x1="560" y1="606" x2="592" y2="606" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#arrow-muted)"/>
+  <text x="600" y="610" font-size="10" fill="#64748b">Shared kernel &amp; contract consumption</text>
+</svg>

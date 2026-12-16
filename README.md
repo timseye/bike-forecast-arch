@@ -1,7 +1,8 @@
 # Bike Availability Forecast — Modular Frontend Architecture
 
 **Assignment 1: Design and Implementation of a Modular Frontend Application Architecture (LO1)**  
-Aligned with Master's Thesis: *Development of a Machine Learning-Based System for Predicting Bicycle Availability at Bike-Sharing Stations* (Dublin Bikes).
+**Student:** Temirlan Sayat (Group CSE-2604M, Astana IT University)  
+**Thesis Alignment:** *Development of a Machine Learning-Based System for Predicting Bicycle Availability at Bike-Sharing Stations* (Dublin Bikes)
 
 A minimalist, modular Single Page Application (SPA) built with **React 19, TypeScript, Vite, and Redux Toolkit**. It implements strict Feature-Based modularity, the Container/Presenter pattern, predictable asynchronous state management, and decoupled cross-feature event handling against the thesis REST API contract (`GET /api/stations`, `GET /api/stations/{id}/history`, `GET /api/analytics/evaluation`).
 
@@ -13,24 +14,33 @@ A minimalist, modular Single Page Application (SPA) built with **React 19, TypeS
 - **Decoupled Cross-Feature Communication**: App-level `listenerMiddleware` (`src/app/listenerMiddleware.ts`) observes forecast syncs, threshold updates, and rejected API calls to push alerts into `features/notifications` without coupling modules.
 - **Thesis Domain Fidelity**: Explicitly separates `closed` and `stale` stations (`predicted_bikes: null`, never coerced to `0`), surfaces `input_age_minutes`, supports `Now / +15m / +30m / +60m` horizons, `persistence-v1` vs `catboost-v1` comparison, Archive Replay (`as_of`), and live HTTP 503 fault injection.
 
+## Documentation & Deliverables
+
+- **System Architecture & Diagrams**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ([System Architecture SVG](docs/diagrams/system-architecture.svg) · [Async Data Flow SVG](docs/diagrams/async-data-flow.svg))
+- **Technical Report (5–7 pages)**: [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) · [PDF](docs/Technical_Report_Assignment1.pdf) · [DOCX](docs/Technical_Report_Assignment1.docx)
+- **Oral Defense Guide**: [docs/DEFENSE_CHEATSHEET.md](docs/DEFENSE_CHEATSHEET.md)
+
 ## Project Structure
 
 ```text
 bike-forecast-arch/
 ├── docs/
-│   ├── ARCHITECTURE.md         # System & async data-flow diagrams (Mermaid) + dependency rules
-│   ├── TECHNICAL_REPORT.md     # 5-7 page technical report & comparative architectural analysis
-│   └── DEFENSE_CHEATSHEET.md   # 5-7 minute oral defense script & Q&A prep
+│   ├── ARCHITECTURE.md                  # System & async data-flow diagrams + dependency rules
+│   ├── TECHNICAL_REPORT.md              # 5-7 page technical report & comparative analysis
+│   ├── Technical_Report_Assignment1.pdf # Print-ready PDF technical report
+│   ├── Technical_Report_Assignment1.docx# Editable Word technical report
+│   ├── DEFENSE_CHEATSHEET.md            # 5-7 minute oral defense script & Q&A prep
+│   └── diagrams/                        # Rendered SVG & PNG architecture diagrams
 ├── src/
-│   ├── app/                    # Composition root (App shell, store, listenerMiddleware, typed hooks)
+│   ├── app/                             # Composition root (App shell, store, listenerMiddleware, typed hooks)
 │   ├── features/
-│   │   ├── stations/           # Dublin Bikes table, horizon switcher, inspector, History->Forecast SVG
-│   │   ├── analytics/          # Network KPIs, Horizon MAE chart, live quality/risk breakdown
-│   │   ├── notifications/      # Cross-feature alert log, ToastStack, Archive Replay & API fault controls
-│   │   └── auth/               # Operator login, persona switcher, empty-station threshold (τ)
-│   ├── services/               # Data-access layer matching thesis Go/Python REST contract
-│   ├── shared/                 # Pure UI primitives (StateBanner), hooks (useDebounce), domain types
-│   ├── styles/                 # Minimalist monochrome CSS
+│   │   ├── stations/                    # Dublin Bikes table, horizon switcher, inspector, History->Forecast SVG
+│   │   ├── analytics/                   # Network KPIs, Horizon MAE chart, live quality/risk breakdown
+│   │   ├── notifications/               # Cross-feature alert log, ToastStack, Archive Replay & API fault controls
+│   │   └── auth/                        # Operator login, persona switcher, empty-station threshold (τ)
+│   ├── services/                        # Data-access layer matching thesis Go/Python REST contract
+│   ├── shared/                          # Pure UI primitives (StateBanner), hooks (useDebounce), domain types
+│   ├── styles/                          # Minimalist monochrome CSS
 │   └── main.tsx
 ├── package.json
 ├── tsconfig.json
@@ -40,8 +50,10 @@ bike-forecast-arch/
 ## Installation & Execution
 
 ```bash
+git clone https://github.com/timseye/bike-forecast-arch.git
+cd bike-forecast-arch
 npm install
-npm run dev        # Start local dev server
+npm run dev        # Start local dev server (http://localhost:5173)
 npm run typecheck  # Verify strict TypeScript types
 npm run build      # Production build
 npm run preview    # Preview production bundle
