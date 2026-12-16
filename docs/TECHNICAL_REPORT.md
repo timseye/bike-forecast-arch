@@ -1,206 +1,156 @@
-# Technical Report: Design and Implementation of a Modular Frontend Application Architecture
+# Assignment 1: Modular Frontend Application Architecture
 
-| Field | Details |
-| --- | --- |
-| **Assignment** | Assignment 1 — Design and Implementation of a Modular Frontend Application Architecture (LO1) |
-| **Course** | Advanced Frontend |
-| **Student** | Temirlan Sayat (Group CSE-2604M) |
-| **Institution** | Astana IT University |
-| **Application** | Bike Availability Forecast — Modular Analytics & Monitoring SPA |
-| **Thesis Alignment** | *Development of a Machine Learning-Based System for Predicting Bicycle Availability at Bike-Sharing Stations* (Dublin Bikes) |
-| **Technology Stack** | React 19, TypeScript 5.7, Vite 6, Redux Toolkit 2.5 |
-| **Repository** | `https://github.com/timseye/bike-forecast-arch` |
-| **Date** | December 2026 |
+**Course:** Advanced Frontend (LO1)  
+**Student:** Temirlan Sayat, CSE-2604M  
+**University:** Astana IT University  
+**Application:** Bike Availability Forecast (Dublin Bikes prototype)  
+**Stack:** React 19, TypeScript, Vite, Redux Toolkit  
+**Repository:** https://github.com/timseye/bike-forecast-arch  
+**Date:** December 2026
 
----
+## 1. Introduction and Requirements
 
-## 1. Executive Summary
+This report describes the frontend architecture implemented for Assignment 1. Instead of building a generic CRUD demo, I aligned the application domain with my master's thesis project on forecasting bicycle availability for Dublin Bikes stations. The application is a single-page analytics and monitoring tool designed to keep UI components, state logic, and API access separated so features can be developed independently.
 
-Data-intensive urban mobility dashboards combine live station telemetry, multi-horizon machine learning forecasts, data-freshness indicators, and operational alerts. When implemented without clear architectural boundaries, Single Page Applications (SPAs) quickly accumulate tight coupling between presentation markup, business rules, state mutations, and transport logic. That coupling stalls parallel development, introduces cascading re-renders, and makes error recovery inconsistent.
+The main functional requirements covered in the app are:
 
-This report presents the architectural design, implementation, and critical evaluation of the **Bike Availability Forecast** frontend SPA. Built with **React 19**, **TypeScript**, **Vite**, and **Redux Toolkit**, the architecture combines four complementary patterns:
+1. **Station Explorer and Forecast View (`stations`):** Lists Dublin Bikes stations with current bike counts and predicted availability for `Now`, `+15m`, `+30m`, and `+60m` horizons using two models (`catboost-v1` and `persistence-v1`). Includes search, status filtering, and a station detail panel with an SVG history-to-forecast chart.
+2. **Data Quality Handling:** Stations with old telemetry (`input_age_minutes > 15`) or closed status (`is_renting = false`) are marked as `stale` or `closed` with `predicted_bikes: null`, rather than showing `0 bikes`.
+3. **Analytics Dashboard (`analytics`):** Shows network summary KPIs, a bar chart comparing MAE across `+15m`, `+30m`, and `+60m` for both models, and a live breakdown of station statuses and empty-station risk.
+4. **Alerts and Replay Controls (`notifications`):** Displays cross-feature alerts in a log and toast notifications, and lets the operator change the Archive Replay timestamp (`as_of`), simulated latency, and an HTTP 503 fault toggle.
+5. **Authentication and User Settings (`auth`):** Supports login/logout, switching between three demo operator profiles (`ML Researcher`, `Operations Analyst`, `City Dispatcher`), and changing the empty-station alert threshold `τ`.
 
-1. **Feature-Based Architecture** (`src/features/*`) partitioning the application into four isolated vertical domains with barrel-only exports and zero sibling imports.
-2. **Container / Presenter Separation** isolating Redux orchestration and custom hooks (`*Container.tsx`) from pure, store-agnostic presentation components (`*View.tsx`).
-3. **Predictable Asynchronous State Machines** (`createAsyncThunk` + `createSelector`) enforcing explicit `idle | loading | succeeded | failed` transitions and memoized view projections.
-4. **Event-Driven Cross-Feature Communication** (`listenerMiddleware`) decoupling inter-module notifications and global error capture from individual domain slices.
+## 2. System Architecture and Project Structure
 
-All TypeScript interfaces and service endpoints mirror the target master's thesis REST API (`GET /api/stations`, `GET /api/stations/{id}/history`, `GET /api/analytics/evaluation`), enabling drop-in replacement of the mock replay adapter with the production Go/Python backend without modifying a single UI component.
+### 2.1 High-Level Architecture
 
----
+The project uses a Feature-Based Architecture. Code is grouped by domain feature under `src/features/` instead of grouping by file type (`/components`, `/reducers`, `/hooks`). Each feature exposes only what is needed through an `index.ts` file, and features do not import from each other directly.
 
-## 2. Functional Requirements & Thesis Alignment
+![System Architecture](diagrams/system-architecture.svg)
 
-The application fulfills all functional modules specified in Assignment 1 while remaining directly aligned with the Dublin Bikes thesis prototype specification:
-
-1. **Station Explorer & Forecast Inspector (`features/stations`)**: Displays Dublin Bikes stations across forecast horizons (`Now`, `+15m`, `+30m`, `+60m`) and model versions (`catboost-v1` vs. `persistence-v1`), supporting debounced search, quality/alert filtering, and a per-station **History → Forecast** SVG chart bounded strictly by `<= as_of` to prevent future data leakage.
-2. **Explicit Data-Quality Semantics**: Stale telemetry (`input_age_minutes > 15`) and closed stations (`is_renting = false`) carry explicit `quality_status` values (`stale`, `closed`, `insufficient_history`) and `predicted_bikes: null`, preventing missing data from being silently coerced into `0 bikes`.
-3. **Evaluation Dashboard & Data Visualization (`features/analytics`)**: Renders network-level KPIs, a grouped horizon MAE comparison chart (`persistence-v1` vs. `catboost-v1` across `+15m / +30m / +60m` with empty-alert F1 scores), and a live station status/risk breakdown donut chart derived reactively from store state.
-4. **Alerts & Archive Replay Controls (`features/notifications`)**: Captures cross-feature domain events (empty-station risk summaries, stale-input warnings, authentication changes, and HTTP 503 failures) in both an inspectable alert log and a dismissible floating toast stack, while providing Archive Replay timestamp (`as_of`), simulated latency, and API fault injection controls.
-5. **Authentication & Operator Profile (`features/auth`)**: Supports operator sign-in, role switching across three operational personas (`ML Researcher`, `Operations Analyst`, `City Dispatcher`), and dynamic tuning of the empty-station risk threshold `τ` (bikes).
-
----
-
-## 3. Architectural Design & Component Responsibilities
-
-### 3.1 High-Level System Architecture
-
-Rather than grouping files horizontally by technical role (`/components`, `/reducers`, `/hooks`), the codebase is partitioned vertically around domain capabilities under `src/features/`, coordinated by a thin composition root (`src/app/`) and supported by an isolated data-access layer (`src/services/`) and shared kernel (`src/shared/`).
-
-![High-Level System Architecture](diagrams/system-architecture.svg)
-
-### 3.2 Annotated Project Structure
+### 2.2 Project Structure
 
 ```text
 bike-forecast-arch/
 ├── docs/
-│   ├── ARCHITECTURE.md               # Mermaid diagrams & dependency boundary rules
-│   ├── TECHNICAL_REPORT.md           # Full technical report (also exported to PDF/DOCX)
-│   ├── DEFENSE_CHEATSHEET.md         # 5-7 minute oral defense walkthrough & Q&A
-│   └── diagrams/                     # Rendered vector SVG & high-DPI PNG diagrams
+│   ├── ARCHITECTURE.md               # Mermaid diagrams and import rules
+│   ├── TECHNICAL_REPORT.md           # Technical report
+│   └── diagrams/                     # System and async flow diagrams
 ├── src/
-│   ├── app/                          # Composition root
-│   │   ├── App.tsx                   # Minimal shell, tab navigation, global API Fault toggle
-│   │   ├── store.ts                  # Redux Toolkit store wiring + listenerMiddleware
-│   │   ├── listenerMiddleware.ts     # Cross-feature event bus (fulfilled / isRejected)
-│   │   └── hooks.ts                  # Typed useAppDispatch & useAppSelector hooks
-│   ├── features/                     # Isolated vertical domain modules (zero sibling imports)
+│   ├── app/
+│   │   ├── App.tsx                   # Top navigation, active tab, toast host, API fault toggle
+│   │   ├── store.ts                  # Redux store configuration
+│   │   ├── listenerMiddleware.ts     # Cross-feature alert listener
+│   │   └── hooks.ts                  # Typed useAppDispatch and useAppSelector
+│   ├── features/
 │   │   ├── stations/                 # StationsContainer, StationsView, stationsSlice, index.ts
 │   │   ├── analytics/                # AnalyticsContainer, AnalyticsView, analyticsSlice, index.ts
 │   │   ├── notifications/            # NotificationsContainer, NotificationsView, ToastStack, slice
 │   │   └── auth/                     # AuthContainer, AuthView, authSlice, index.ts
 │   ├── services/
-│   │   └── apiClient.ts              # Isolated REST adapter (Dublin Bikes replay + 503 fault sim)
+│   │   └── apiClient.ts              # Mock REST client matching the thesis API schema
 │   ├── shared/
-│   │   ├── components/StateBanner.tsx # Reusable loading/error banner with Retry callback
-│   │   ├── hooks/useDebounce.ts      # Generic debounce hook for search input throttling
-│   │   └── types/domain.ts           # Canonical TypeScript contracts matching thesis API
-│   ├── styles/global.css             # Minimalist monochrome design tokens & layout
-│   └── main.tsx                      # React 19 entry point + Redux <Provider>
+│   │   ├── components/StateBanner.tsx # Shared loading and error/retry banner
+│   │   ├── hooks/useDebounce.ts      # Debounce hook for search input
+│   │   └── types/domain.ts           # Shared TypeScript interfaces
+│   ├── styles/global.css
+│   └── main.tsx
 ├── package.json
 ├── tsconfig.json
 └── vite.config.ts
 ```
 
-### 3.3 Component Responsibilities & Relationships
+### 2.3 Component Responsibilities and Relationships
 
-| Module / Component | Architectural Role | Responsibilities | Collaborators / Dependencies |
+| Module / Component | Role | Main Responsibility | Dependencies |
 | --- | --- | --- | --- |
-| `app/App.tsx` | Composition Root / Shell | Renders top navigation, active feature tab, global `ToastStack`, and `API Fault` toggle; bootstraps initial forecast sync. | Feature public barrels (`index.ts`), `app/hooks`, `apiClient` |
-| `app/store.ts` | Global State Container | Combines the four feature reducers (`auth`, `stations`, `analytics`, `notifications`) and prepends `listenerMiddleware`. | Feature reducers, `listenerMiddleware` |
-| `app/listenerMiddleware.ts` | Cross-Feature Event Bus | Listens to `fetchStations.fulfilled`, `loginUser.fulfilled`, `updateUserProfile.fulfilled`, and global `isRejected` matcher; dispatches `pushAlert`. | Action creators from `auth`, `stations`, `notifications` |
-| `stations/StationsContainer` | Feature Container | Reads `selectFilteredStations`, manages debounced search via `useDebounce`, dispatches `fetchStations` and `fetchStationHistory` on horizon/model/threshold changes. | `app/hooks`, `stationsSlice`, `StationsView`, `useDebounce` |
-| `stations/StationsView` | Pure Presenter | Renders station table, horizon/model controls, filter chips, `StateBanner`, and History → Forecast SVG curve strictly from props. | `shared/types`, `StateBanner` (zero Redux/API imports) |
-| `analytics/AnalyticsContainer` | Feature Container | Dispatches `fetchAnalyticsSummary` and computes live network KPIs and risk buckets from `state.stations.items` via `useMemo`. | `app/hooks`, `analyticsSlice`, `AnalyticsView` |
-| `analytics/AnalyticsView` | Pure Presenter | Renders KPI cards, grouped horizon MAE bar chart (`persistence-v1` vs. `catboost-v1`), and station quality/risk donut chart. | `shared/types`, `StateBanner` (zero Redux/API imports) |
-| `notifications/*` | Alert & Simulation Feature | Displays persistent alert feed, unread count, floating `ToastStack`, and Archive Replay / latency / fault controls. | `app/hooks`, `notificationsSlice`, `apiClient` |
-| `auth/*` | Identity & Preferences Feature | Manages operator login/logout, persona switching, and empty-station alert threshold `τ`. | `app/hooks`, `authSlice` |
-| `services/apiClient.ts` | Data Access Layer | Encapsulates REST contracts, replay clock (`as_of`), simulated network latency, and HTTP 503 fault injection. | `shared/types/domain.ts` only |
-| `shared/*` | Shared Kernel | Provides `useDebounce<T>`, `StateBanner`, and strict domain contracts (`StationRecord`, `HistoryPoint`, `AnalyticsSummary`). | External libraries (`react`) only |
+| `app/App.tsx` | App Shell | Renders top nav, switches between feature tabs, hosts `ToastStack` and `API Fault` toggle. | Feature `index.ts` barrels, `app/hooks`, `apiClient` |
+| `app/store.ts` | Global Store | Combines `auth`, `stations`, `analytics`, and `notifications` reducers and attaches `listenerMiddleware`. | Feature reducers, `listenerMiddleware` |
+| `app/listenerMiddleware.ts` | Event Bus | Watches `fetchStations.fulfilled`, auth actions, and rejected thunks (`isRejected`) to dispatch alerts. | Action creators from `auth`, `stations`, `notifications` |
+| `StationsContainer` | Container | Subscribes to `selectFilteredStations`, debounces search input, dispatches `fetchStations` and `fetchStationHistory`. | `app/hooks`, `stationsSlice`, `StationsView`, `useDebounce` |
+| `StationsView` | Presenter | Renders station table, filters, `StateBanner`, and SVG history/forecast chart strictly from props. | `shared/types`, `StateBanner` |
+| `AnalyticsContainer` | Container | Fetches evaluation metrics (`fetchAnalyticsSummary`) and derives live station counts from `state.stations.items`. | `app/hooks`, `analyticsSlice`, `AnalyticsView` |
+| `AnalyticsView` | Presenter | Renders KPI cards, MAE comparison bars, and status/risk donut chart from props. | `shared/types`, `StateBanner` |
+| `notifications/*` | Feature | Shows alert history, unread counter, toast notifications, and Archive Replay / fault settings. | `app/hooks`, `notificationsSlice`, `apiClient` |
+| `auth/*` | Feature | Handles login/logout, demo personas, and updating the empty-station threshold `τ`. | `app/hooks`, `authSlice` |
+| `services/apiClient.ts` | Data Layer | Implements mock endpoints (`/api/stations`, `/api/stations/{id}/history`, `/api/analytics/evaluation`) with latency and 503 errors. | `shared/types/domain.ts` |
+| `shared/*` | Shared Layer | Reusable `useDebounce` hook, `StateBanner` component, and TypeScript domain types. | `react` only |
 
-### 3.4 Dependency Boundary Rules
+### 2.4 Import Rules
 
-To preserve module independence as the codebase grows, imports follow a strict one-way acyclic hierarchy:
-
-| Layer | Allowed Imports | Forbidden Imports |
+| Layer | Allowed Imports | Not Allowed |
 | --- | --- | --- |
-| `src/shared/*` | External libraries (`react`) only | `app`, `features`, `services` |
-| `src/services/*` | `shared/types` | `app`, `features`, React components |
-| `src/features/<A>/*` | `shared`, `services`, `app/hooks` | `features/<B>` (sibling features) |
-| `src/app/*` | `features/<name>` (public `index.ts` barrel), `shared` | Internal private files of sibling features |
+| `src/shared/*` | External libraries (`react`) | `app`, `features`, `services` |
+| `src/services/*` | `shared/types` | `app`, `features`, UI components |
+| `src/features/<A>/*` | `shared`, `services`, `app/hooks` | `features/<B>` (other features) |
+| `src/app/*` | `features/<name>` (`index.ts` only), `shared` | Internal files inside features |
 
----
+## 3. Implementation Details
 
-## 4. Implementation & Separation of Concerns
+### 3.1 Container / Presenter Pattern
 
-### 4.1 Strict Container / Presenter Separation
+Each feature splits state logic from presentation:
 
-Every functional module separates stateful coordination from visual rendering:
+- **Containers** (`StationsContainer`, `AnalyticsContainer`, `NotificationsContainer`, `AuthContainer`) read from Redux using `useAppSelector`, dispatch thunks via `useAppDispatch`, and manage effects or hooks like `useDebounce`.
+- **Presenters** (`StationsView`, `AnalyticsView`, `NotificationsView`, `AuthView`) have no Redux or `apiClient` imports. They only receive typed props and callbacks, which makes them easy to read, reuse, and test without mocking the store.
 
-- **Containers** (`*Container.tsx`) own store subscriptions (`useAppSelector`), thunk dispatches (`useAppDispatch`), side-effect hooks (`useEffect`), and custom hooks (`useDebounce`). They pass flat, typed view-models and callback handlers downward.
-- **Presenters** (`*View.tsx`) contain **zero Redux and zero `apiClient` imports**. Because every presenter is a deterministic function of its props, UI states (empty tables, stale badges, HTTP 503 banners, SVG forecast curves) can be rendered and tested in isolation without mocking a store or network transport.
+### 3.2 Data Access Layer and Shared Utilities
 
-### 4.2 Isolated Service Layer & Contract Fidelity
+All API logic is placed in `src/services/apiClient.ts`. It follows the same REST data structures defined in `src/shared/types/domain.ts` (`StationRecord`, `HistoryPoint`, `AnalyticsSummary`) as my thesis backend. When the real Go API is connected later, only `apiClient.ts` needs to change while the Redux slices and views stay untouched.
 
-All asynchronous data retrieval resides exclusively inside `src/services/apiClient.ts`, which exposes three namespaced adapters (`apiClient.stations`, `apiClient.analytics`, `apiClient.auth`). Every payload conforms strictly to the thesis PostgreSQL/REST contracts defined in `src/shared/types/domain.ts`:
+Two shared utilities are reused across modules:
 
-- `StationRecord` splits live telemetry (`current`) from model output (`forecast`), carrying `input_age_minutes`, `empty_probability: null` (omitted honestly until calibrated probabilities are trained), and `quality_status`.
-- Changing the empty-station threshold `τ` in `features/auth` causes `StationsContainer` to re-query `fetchStations({ horizon, modelVersion, emptyThreshold })`, recalculating `empty_alert` without coupling `auth` to `stations`.
-- Migrating from the replay mock to the live Go REST API (`:8080`) requires modifying only `src/services/apiClient.ts`.
+- **`useDebounce<T>` (`src/shared/hooks/useDebounce.ts`):** Delays search input updates by 220 ms before updating Redux, avoiding unnecessary filtering on every keystroke.
+- **`StateBanner` (`src/shared/components/StateBanner.tsx`):** Provides a consistent loading message and error banner with a `Retry` button across `stations`, `analytics`, and `auth`.
 
-### 4.3 Reusable Shared Primitives
+## 4. Asynchronous State Management and Module Communication
 
-- **`useDebounce<T>`** (`src/shared/hooks/useDebounce.ts`): Delays propagating fast keystrokes in the station search input by 220 ms before dispatching `setSearchQuery`, avoiding redundant selector runs on every character.
-- **`StateBanner`** (`src/shared/components/StateBanner.tsx`): Enforces uniform UX for `loading` indicators and `failed` error banners with an inline **Retry** button across `stations`, `analytics`, and `auth`.
+### 4.1 Async Lifecycle with `createAsyncThunk`
 
----
+Every async request (`fetchStations`, `fetchStationHistory`, `fetchAnalyticsSummary`, `loginUser`, `updateUserProfile`) tracks a simple status field: `idle | loading | succeeded | failed`.
 
-## 5. Asynchronous State Management & Cross-Feature Communication
+- On `pending`, `status` becomes `loading` and previous error text is cleared.
+- On `fulfilled`, Redux Toolkit updates the slice immutably via Immer.
+- On `rejected`, `rejectWithValue` stores a readable error message, keeps the previously loaded data visible instead of clearing the screen, and shows a `Retry` button via `StateBanner`.
 
-### 5.1 Predictable Async State Machine
-
-All five async thunks (`fetchStations`, `fetchStationHistory`, `fetchAnalyticsSummary`, `loginUser`, `updateUserProfile`) implement a uniform four-state finite state machine (`AsyncStatus = 'idle' | 'loading' | 'succeeded' | 'failed'`):
-
-1. **`pending`**: Transitions `status = 'loading'` and clears previous `error` strings so `StateBanner` displays a consistent loading indicator.
-2. **`fulfilled`**: Commits immutable state updates via Immer (integrated inside Redux Toolkit's `createSlice`), eliminating accidental mutation bugs.
-3. **`rejected`**: Captures typed error strings via `rejectWithValue`, sets `status = 'failed'`, preserves the last valid dataset on screen rather than blanking the UI, and surfaces a one-click **Retry** action.
+To test error handling live, the top bar has an `API Fault` toggle that makes `apiClient.ts` reject requests with HTTP 503.
 
 ![Unidirectional Async Data Flow](diagrams/async-data-flow.svg)
 
-### 5.2 Memoized Derived State (`createSelector`)
+### 4.2 Memoized Selectors and Cross-Feature Communication
 
-In `src/features/stations/stationsSlice.ts`, `selectFilteredStations` combines `items`, `searchQuery`, and `filter` through Reselect's `createSelector`. As a result, station search and quality-status filtering recompute strictly when one of those three inputs changes—remaining completely insulated from unrelated updates in `notifications` or `auth`.
+Station filtering (`selectFilteredStations` in `stationsSlice.ts`) uses `createSelector` so the filtered array is only recomputed when `items`, `searchQuery`, or `filter` change. Updates to notifications or auth state do not trigger re-filtering.
 
-### 5.3 Zero-Coupling Cross-Feature Communication
+Independent modules communicate in two ways without importing each other:
 
-Independent modules coordinate through two strictly decoupled mechanisms instead of direct imports:
+1. **`listenerMiddleware` (`src/app/listenerMiddleware.ts`):** Registered in `store.ts`. It listens to `fetchStations.fulfilled` (to notify about empty-station risks and stale feeds), `loginUser.fulfilled` and `updateUserProfile.fulfilled` (to log profile/threshold changes), and any rejected thunk via `isRejected` (to push an error alert). All of these dispatch `pushAlert` into `features/notifications`.
+2. **Shared Store Subscriptions:** `AnalyticsContainer` reads `state.stations.items` with `useMemo`. When the user changes the forecast horizon in `stations` or updates threshold `τ` in `auth`, the station list re-fetches and the `analytics` KPIs and donut chart update automatically.
 
-1. **App-Level Event Bus (`src/app/listenerMiddleware.ts`)**: Registered once in `store.ts`, the middleware reacts to domain actions without modifying the emitting slices:
-   - On `fetchStations.fulfilled`, it inspects the returned payload for `empty_alert` and `stale` counts and dispatches `pushAlert` into `features/notifications`.
-   - On `loginUser.fulfilled` and `updateUserProfile.fulfilled`, it emits informational audit alerts containing the active operator role and updated threshold `τ`.
-   - On any rejected thunk (matched globally via Redux Toolkit's `isRejected` matcher), it infers `sourceFeature` from the action type prefix and pushes a standardized `kind: 'error'` alert toast.
-2. **Reactive Store Projection**: `AnalyticsContainer` subscribes directly to `state.stations.items` and computes live network KPIs and quality/risk distributions inside `useMemo`. Switching horizons in `stations` or adjusting `τ` in `auth` updates `analytics` automatically with zero imperative glue code.
+## 5. Scalability Issues and Planned Improvements
 
----
+The current build is compact (`302 kB` raw / `94 kB` gzipped JS, `1.9 kB` gzipped CSS, builds in ~2.1 s), but several issues would appear as the project grows:
 
-## 6. Scalability & Maintainability Evaluation
+1. **Static Reducer Imports:** `store.ts` imports all four feature slices upfront. With 20+ features, initial load time would grow. *Fix:* use `React.lazy()` with Redux Toolkit's `combineSlices` to load features on demand.
+2. **Repeated Thunk Boilerplate:** Writing manual `createAsyncThunk` handlers for caching, retries, and periodic 5-minute polling gets repetitive as more endpoints are added. *Fix:* move read endpoints to RTK Query inside `src/services/`.
+3. **Larger Station Lists and Maps:** Scaling from 8 sample stations to 110+ Dublin Bikes stations (plus a MapLibre map) makes linear array scans slower. *Fix:* normalize station state by `station_id` using `createEntityAdapter` and virtualize long tables.
+4. **Accidental Cross-Feature Imports:** Developers can break module boundaries by importing directly between features. *Fix:* enforce import boundaries automatically in CI with ESLint `no-restricted-imports`.
 
-### 6.1 Anticipated Bottlenecks at Production Scale
+## 6. Architecture Comparison and Design Justification
 
-1. **Static Upfront Bundle Growth**: `store.ts` currently imports all four feature reducers eagerly. While acceptable for 4 modules (current production bundle: `302.5 kB` raw / `94.3 kB` gzipped JS and `1.93 kB` gzipped CSS; Vite build time `~2.25 s`), scaling to 20+ modules would inflate initial JavaScript parse time.
-2. **Manual Server-State Lifecycle**: Writing individual `createAsyncThunk` reducers for caching, request deduplication, polling intervals, and stale-while-revalidate invalidation creates growing boilerplate as REST endpoints multiply.
-3. **High-Density Station Rendering**: Moving from the 8-station replay sample to all 110+ Dublin Bikes stations (or multi-city GBFS feeds with MapLibre GL WebGL markers) makes linear array scans and full table re-renders measurable bottlenecks.
-4. **Architectural Drift in Multi-Developer Teams**: Without automated static enforcement, developers under deadline pressure can accidentally introduce cross-feature imports (`features/stations` importing `features/notifications`), eroding modularity over time.
-
-### 6.2 Concrete Architectural Mitigations
-
-- **Route-Level Code Splitting & Dynamic Slice Injection**: Combine `React.lazy()` with Redux Toolkit 2's `combineSlices` so secondary domains (e.g., historical evaluation reports or admin panels) load code and inject reducers on demand.
-- **Migration of Server Cache to RTK Query**: Replace manual read thunks inside `src/services/` with an RTK Query API slice once the Go backend is live, gaining automatic 5-minute polling, cache tag invalidation, and request deduplication while retaining `listenerMiddleware` for cross-feature alerting.
-- **Normalized Entity Storage (`createEntityAdapter`) & Virtualization**: Store stations by `station_id` dictionary for `O(1)` lookup and selective row/marker updates, paired with list virtualization (`@tanstack/react-virtual`) for large city feeds.
-- **Automated Boundary Enforcement**: Add ESLint `no-restricted-imports` (or `eslint-plugin-boundaries`) rules in CI to fail builds if any file inside `src/features/<A>` imports from `src/features/<B>` or bypasses a feature's `index.ts` barrel.
-
----
-
-## 7. Comparative Architectural Analysis & Justification
-
-### 7.1 Comparison Across SPA Architectures
-
-| Evaluation Criterion | Feature-Based React + Redux Toolkit (Selected) | Layer-Based React + Context API | Angular Standalone + Hierarchical DI |
+| Criterion | Feature-Based React + Redux Toolkit (Used) | Layer-Based React + Context API | Angular Standalone + Hierarchical DI |
 | --- | --- | --- | --- |
-| **Modularity & Team Scaling** | High — vertical domain folders with barrel-only exports and zero sibling imports | Low — a single feature edit touches `/components`, `/context`, `/hooks`, and `/api` | High — standalone components with route-scoped providers and strict conventions |
-| **Cross-Feature Communication** | Clean & centralized via `listenerMiddleware` and shared store selectors | Fragile — nested Context providers, ad-hoc callbacks, or prop drilling | Clean — injectable RxJS / Signal services provided in `Core` or route scopes |
-| **Rendering Performance** | High — granular `useAppSelector` subscriptions + `createSelector` memoization | Degrades at scale — Context value updates re-render all consuming subtrees | High — fine-grained Signals and `OnPush` change detection |
-| **Async Flow & Debuggability** | Strong — standardized `createAsyncThunk` states + Redux DevTools time-travel | Manual `useEffect`/`useReducer` boilerplate; no unified middleware layer | Strong — RxJS operators and HTTP interceptors, steeper onboarding curve |
-| **Dependency Injection** | Lightweight — ES module boundaries, prop injection, and store middleware | Implicit via React Context providers | First-class compile-time hierarchical DI container (`InjectionToken`, `@Injectable`) |
-| **Bundle Footprint & Velocity** | Lean (`~94 kB` gzipped JS, `~2.25 s` Vite build), rapid iteration | Smallest initial boilerplate, highest long-term refactoring cost | Larger framework runtime, strongest enterprise standardization |
+| **Modularity** | High. Code is grouped by feature with `index.ts` entry points. | Low. One feature change touches `/components`, `/context`, `/hooks`, `/api`. | High. Standalone components with route-level providers. |
+| **Cross-Feature Events** | Handled centrally via `listenerMiddleware` and store selectors. | Requires nested Context providers or callback drilling. | Handled via injectable services and RxJS / Signals. |
+| **Render Performance** | Good. `useAppSelector` and `createSelector` limit re-renders. | Can degrade as Context updates re-render all consumers. | Good. Fine-grained Signals and `OnPush` change detection. |
+| **Async & Debugging** | Clear `createAsyncThunk` lifecycle + Redux DevTools history. | Manual `useEffect` / `useReducer`, no built-in middleware. | Strong (RxJS, HTTP interceptors), steeper learning curve. |
+| **Dependency Injection** | Module imports, props, and store middleware. | React Context providers. | Built-in hierarchical DI container (`@Injectable`, tokens). |
+| **Bundle & Setup** | Small bundle (~94 kB gzip), fast Vite builds (~2.1 s). | Minimal initial setup, harder to maintain later. | Larger framework footprint, strong enterprise structure. |
 
-### 7.2 Justification of Technology and Design Decisions
+### Why This Architecture Was Chosen
 
-- **Why Feature-Based React + Redux Toolkit over Layer-Based React + Context API**: React Context excels at low-frequency ambient configuration (theme, locale, active user), not multi-feature asynchronous telemetry where horizon switches, replay clock adjustments, threshold changes, and HTTP 503 faults interact continuously. Redux Toolkit eliminates provider nesting, avoids unnecessary subtree re-renders through `createSelector`, and centralizes cross-cutting error/alert orchestration in a single 82-line `listenerMiddleware.ts` file.
-- **Why React + Redux Toolkit over Angular Standalone + Hierarchical DI**: Angular's built-in hierarchical Dependency Injection and opinionated module structure are strong advantages for large multi-squad enterprise organizations. However, for a lean research-oriented analytics SPA that pairs with a Go/Python inference backend and future MapLibre GL JS spatial layers, React 19 + TypeScript + Vite + RTK achieves strict type safety, crisp Container/Presenter decoupling, and a compact ~94 kB gzipped bundle with minimal framework ceremony.
+- **Compared to Layer-Based React + Context API:** Context works fine for static settings like theme or language, but it becomes messy when multiple features share async data, filters, and global error alerts. Redux Toolkit keeps state updates predictable, avoids re-rendering unrelated views, and keeps cross-feature alert logic in one small `listenerMiddleware.ts` file (82 lines).
+- **Compared to Angular + Hierarchical DI:** Angular's built-in DI is great for large enterprise teams with strict conventions. For this project and thesis prototype, React + TypeScript + Redux Toolkit is lighter, builds in two seconds, integrates directly with MapLibre GL JS later, and still enforces clean module boundaries and Container/Presenter separation.
 
----
+## 7. Conclusion
 
-## 8. Conclusion
-
-The **Bike Availability Forecast** SPA demonstrates that combining Feature-Based vertical slicing, pure Container/Presenter separation, predictable `createAsyncThunk` state machines, and event-driven `listenerMiddleware` yields a clean, testable, and scalable frontend architecture. All four functional modules operate independently with zero sibling imports, handle simulated HTTP 503 faults and recovery gracefully, and adhere strictly to the thesis REST and data-quality contracts—making the repository both a complete LO1 architectural deliverable and a production-ready foundation for the master's thesis `web/` interface.
+The Bike Availability Forecast application implements a modular React + Redux Toolkit architecture across four independent features (`stations`, `analytics`, `notifications`, and `auth`). Separating Containers from pure Views, isolating API access in `apiClient.ts`, tracking explicit async states with retry support, and routing cross-feature alerts through `listenerMiddleware` keeps the codebase easy to extend and ready to connect to the live thesis backend.
